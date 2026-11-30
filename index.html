@@ -114,7 +114,7 @@ h2{font-family:var(--display);font-weight:500;font-size:19px}
 .amt.in{color:var(--sage-ink)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:20;
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);padding:4px 0;min-height:52px}
 nav button span{width:52px;height:28px;border-radius:14px;display:grid;place-items:center}
 nav button[aria-current="page"]{color:var(--sage-ink);font-weight:600}
@@ -459,6 +459,10 @@ html[data-tab] nav button[aria-current="page"] span{background-color:color-mix(i
 .mealpic label{position:relative;overflow:hidden}
 .mealpic .btn{display:inline-flex;align-items:center;flex-direction:row;gap:6px}
 .mealpic label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+nav{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+nav div{padding:6px 4px}
+nav button{font-size:10.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap}
+nav button span.nb{width:36px;height:36px}
 </style>
 </head>
 <body>
@@ -1038,8 +1042,7 @@ function render(){if(!Array.isArray(S.meals))S.meals=[];if(!S.nutGoal)S.nutGoal=
   try{document.documentElement.setAttribute("data-tab",tab);}catch(e){}
   if(tab!=="today"){var hl=$("app").querySelector(".hello");if(hl)hl.insertAdjacentHTML("afterend",tabScene(tab));}
   var inMore=MAINTABS.indexOf(tab)<0,mt=inMore?TABS.filter(function(t){return t[0]===tab;})[0]:null;
-  $("tabs").innerHTML=TABS.filter(function(t){return MAINTABS.indexOf(t[0])>=0;}).map(function(t){return '<button type="button" data-act="tab" data-id="'+t[0]+'"'+(t[0]===tab?' aria-current="page"':'')+'><span class="nb k-'+t[3]+'">'+ic(t[2],20)+'</span>'+T(t[1])+'</button>';}).join("")+
-   '<button type="button" data-act="open" data-kind="more" data-id="more"'+(inMore?' aria-current="page"':'')+'><span class="nb k-'+(mt?mt[3]:"mist")+'">'+(mt?ic(mt[2],20):'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></svg>')+'</span>'+(mt?T(mt[1]):T("More"))+'</button>';
+  $("tabs").innerHTML=TABS.map(function(t){return '<button type="button" data-act="tab" data-id="'+t[0]+'"'+(t[0]===tab?' aria-current="page"':'')+'><span class="nb k-'+t[3]+'">'+ic(t[2],20)+'</span>'+T(t[1])+'</button>';}).join("");
   var pf=$("puff");if(pf){pf.innerHTML=companion(puffMood());pf.setAttribute("aria-label",sunnyOn()?T("Sunny, your cactus friend. Tap to say hello"):T("Puff, your little cloud friend. Tap to say hello"));}
   hideSay();queuePuff();
   var f=FAB[tab],b=$("fab");b.hidden=!f;if(f){b.innerHTML=ic("plus")+T(f[1]);b.dataset.act="open";b.dataset.kind=f[0];}

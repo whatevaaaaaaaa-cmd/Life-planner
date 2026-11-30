@@ -5,10 +5,16 @@ compatibility_date = "2026-01-01"
 [triggers]
 crons = ["*/5 * * * *"]
 
+# The GitHub deploy workflow fills in this id from the KV_NAMESPACE_ID secret.
 [[kv_namespaces]]
 binding = "SUBS"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 [vars]
-VAPID_SUBJECT = "mailto:you@example.com"
-VAPID_PUBLIC_KEY = "REPLACE_WITH_PUBLIC_KEY"
+# Who to contact about reminders. A web address is fine.
+VAPID_SUBJECT = "https://whatevaaaaaaaa-cmd.github.io/Life-planner/"
+# Meal estimates: how many per device per day, and in total per day, to keep costs low.
+ESTIMATE_DAILY_LIMIT = "40"
+ESTIMATE_GLOBAL_LIMIT = "300"
+# The reminder keys and the Anthropic API key are not kept here.
+# The service makes its own reminder keys, and ANTHROPIC_API_KEY is saved as a secret by the deploy workflow.

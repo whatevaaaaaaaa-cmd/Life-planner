@@ -455,6 +455,10 @@ html[data-tab] nav button[aria-current="page"] span{background-color:color-mix(i
 @keyframes psway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes pbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.985)}}
 @media (prefers-reduced-motion:reduce){#app.fillin .bar i,#app.fillin .arc,.pal *,.empty .eart *{animation:none!important}.bar i,.arc{transition:none!important}}
+.mealpic{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.mealpic label{position:relative;overflow:hidden}
+.mealpic .btn{display:inline-flex;align-items:center;flex-direction:row;gap:6px}
+.mealpic label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -963,13 +967,17 @@ function goalsToday(){
 }
 // Lets a push from the reminder service stand in for the local reminder, so the person never gets two.
 function b64uBytes(s){var p=s.replace(/-/g,"+").replace(/_/g,"/");p+="====".slice(0,(4-p.length%4)%4);var raw=atob(p),out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
+function vapidPub(){
+  if(VAPID_PUB)return Promise.resolve(VAPID_PUB);
+  return fetch(REMIND_API+"/vapid").then(function(r){return r.json();}).then(function(j){if(!j||!j.publicKey)throw new Error("no key");VAPID_PUB=j.publicKey;return VAPID_PUB;});
+}
 function pushSubscribe(time){
-  if(!REMIND_API||!VAPID_PUB||!("serviceWorker" in navigator)||!("PushManager" in window))return Promise.resolve(false);
-  return navigator.serviceWorker.ready.then(function(reg){
+  if(!REMIND_API||!("serviceWorker" in navigator)||!("PushManager" in window))return Promise.resolve(false);
+  return vapidPub().then(function(key){return navigator.serviceWorker.ready.then(function(reg){
     return reg.pushManager.getSubscription().then(function(sub){
-      return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(VAPID_PUB)});
+      return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)});
     });
-  }).then(function(sub){
+  });}).then(function(sub){
     return fetch(REMIND_API+"/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub.toJSON(),time:time,offset:-new Date().getTimezoneOffset()})});
   }).then(function(r){
     if(!r.ok)return false;
@@ -1141,7 +1149,7 @@ function openSheet(kind,id){
     h=head(T(j?"Journal entry":"New journal entry"))+'<form data-form="journal" data-id="'+(j?j.id:"")+'"><label>'+T("Date")+'<input type="date" id="journal-date" name="date" required value="'+(j?j.date:td)+'" max="'+td+'"></label><div class="lbl">'+T("Weather inside")+'<div class="pick">'+MOODS.map(function(m){return '<label data-tip="'+esc(T(MTIP[m[0]]))+'"><input type="radio" name="mood" id="journal-mood-'+m[0]+'" value="'+m[0]+'"'+((j?j.mood:"fair")===m[0]?" checked":"")+'><span class="gm k-'+MCOL[m[0]]+'">'+ic(m[0],20)+T(m[1])+'</span></label>';}).join("")+'</div></div><label>'+T("Your words")+'<textarea id="journal-text" name="text" required maxlength="6000" placeholder="'+T(PROMPTS[Math.floor(Date.now()/864e5)%PROMPTS.length])+'">'+(j?esc(j.text):"")+'</textarea></label><div class="acts">'+(j?'<button class="btn warn" type="button" data-act="rm" data-kind="journal" data-id="'+j.id+'">'+T("Remove")+'</button>':"")+'<button class="btn" type="submit">'+T("Save entry")+'</button></div></form>';
   }
   if(kind==="meal"){var mealPick=MEALS.map(function(x){return '<label><input type="radio" name="meal" id="meal-'+x[0]+'" value="'+x[0]+'"'+(x[0]===(nutPre||"breakfast")?" checked":"")+'><span>'+T(x[1])+'</span></label>';}).join("");
-    h=head(T(id?"Edit meal":"New meal"))+'<form data-form="meal" data-id="'+(id||"")+'"><label>'+T("What did you eat?")+'<input type="text" id="meal-name" name="name" required maxlength="80" autocomplete="off"></label><div class="pick">'+mealPick+'</div><div class="lbl">'+T("Photo (optional)")+'</div><div class="bact" style="margin:0 0 10px"><label class="btn soft sm">'+ic("camera",18)+T("Add a photo")+'<input type="file" id="meal-pic-file" accept="image/*" class="filecover" aria-label="'+T("Add a photo")+'"></label><button type="button" class="btn soft sm" data-act="mealpicrm">'+T("Remove photo")+'</button></div><img id="meal-pic-img" alt="" style="display:none;width:100%;max-height:200px;object-fit:cover;border-radius:18px;margin-bottom:10px"><input type="hidden" id="meal-pic" name="pic" value=""><div class="two"><label>'+T("Date")+'<input type="date" id="meal-date" name="date" required value="'+(nutDate||td)+'" max="'+td+'"></label><label>'+T("Calories (kcal)")+'<input type="number" id="meal-kcal" name="kcal" required min="0" step="1" inputmode="numeric"></label></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><label>'+T("Protein (g)")+'<input type="number" id="meal-p" name="p" min="0" step="0.1" inputmode="decimal"></label><label>'+T("Carbs (g)")+'<input type="number" id="meal-c" name="c" min="0" step="0.1" inputmode="decimal"></label><label>'+T("Fat (g)")+'<input type="number" id="meal-f" name="f" min="0" step="0.1" inputmode="decimal"></label></div><button class="btn" type="submit">'+T(id?"Save meal":"Add meal")+'</button></form>';}
+    h=head(T(id?"Edit meal":"New meal"))+'<form data-form="meal" data-id="'+(id||"")+'"><label>'+T("What did you eat?")+'<input type="text" id="meal-name" name="name" required maxlength="80" autocomplete="off"></label><div class="pick">'+mealPick+'</div><div class="lbl">'+T("Photo (optional)")+'</div><div class="mealpic"><label class="btn soft sm">'+ic("camera",18)+T("Add a photo")+'<input type="file" id="meal-pic-file" accept="image/*" class="filecover" aria-label="'+T("Add a photo")+'"></label><button type="button" class="btn soft sm" data-act="mealpicrm">'+T("Remove photo")+'</button>'+(REMIND_API?'<button type="button" class="btn sm" data-act="mealest">'+T("Estimate from photo")+'</button>':'')+'</div>'+(REMIND_API?'<p id="meal-est-note" class="tag" aria-live="polite" style="margin:0 0 10px"></p>':'')+'<img id="meal-pic-img" alt="" style="display:none;width:100%;max-height:200px;object-fit:cover;border-radius:18px;margin-bottom:10px"><input type="hidden" id="meal-pic" name="pic" value=""><div class="two"><label>'+T("Date")+'<input type="date" id="meal-date" name="date" required value="'+(nutDate||td)+'" max="'+td+'"></label><label>'+T("Calories (kcal)")+'<input type="number" id="meal-kcal" name="kcal" required min="0" step="1" inputmode="numeric"></label></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><label>'+T("Protein (g)")+'<input type="number" id="meal-p" name="p" min="0" step="0.1" inputmode="decimal"></label><label>'+T("Carbs (g)")+'<input type="number" id="meal-c" name="c" min="0" step="0.1" inputmode="decimal"></label><label>'+T("Fat (g)")+'<input type="number" id="meal-f" name="f" min="0" step="0.1" inputmode="decimal"></label></div><button class="btn" type="submit">'+T(id?"Save meal":"Add meal")+'</button></form>';}
   if(kind==="nutgoal"){var ng=S.nutGoal;h=head(T("My goals"))+'<form data-form="nutgoal"><p class="muted small">'+T("Pick the daily amounts that feel right for you. These are guides, not rules.")+'</p><label>'+T("Calories (kcal)")+'<input type="number" name="kcal" required min="500" max="10000" step="10" value="'+ng.kcal+'"></label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><label>'+T("Protein (g)")+'<input type="number" name="p" required min="0" step="1" value="'+ng.p+'"></label><label>'+T("Carbs (g)")+'<input type="number" name="c" required min="0" step="1" value="'+ng.c+'"></label><label>'+T("Fat (g)")+'<input type="number" name="f" required min="0" step="1" value="'+ng.f+'"></label></div><button class="btn" type="submit">'+T("Save my goals")+'</button></form>';}
   if(kind==="more")h=head(T("More"))+'<div class="kards">'+TABS.filter(function(t){return MAINTABS.indexOf(t[0])<0;}).map(function(t){return kard(t[3],t[2],T(t[1]),tdesc(t[0]),'<span class="go">'+ic("right")+'</span>','data-act="tabmore" data-id="'+t[0]+'"');}).join("")+'</div>';
   if(kind==="money")h=head(T("New amount"))+'<form data-form="money"><div class="pick"><label><input type="radio" name="type" id="money-out" value="out" checked><span>'+T("Went out")+'</span></label><label><input type="radio" name="type" id="money-in" value="in"><span>'+T("Came in")+'</span></label></div><div class="two"><label>'+esc(T("Amount ({c})",{c:S.currency}))+'<input type="number" id="money-amount" name="amount" required min="0.01" step="0.01" inputmode="decimal"></label><label>'+T("Date")+'<input type="date" id="money-date" name="date" required value="'+td+'"></label></div><div class="lbl">'+T("Category")+'<div class="pick" id="money-cat">'+catPick("out")+'</div></div><label>'+T("Note (optional)")+'<input type="text" id="money-note" name="note" maxlength="80" autocomplete="off"></label><button class="btn" type="submit">'+T("Add amount")+'</button></form>';
@@ -1268,6 +1276,17 @@ document.addEventListener("click",function(e){
   else if(a==="nutday"){var nxt=+b.dataset.id===0?shift(0):addDays(nutDay(),+b.dataset.id);if(nxt>shift(0))return;nutDate=nxt===shift(0)?null:nxt;render();}
   else if(a==="nutadd"){nutPre=b.dataset.id;openSheet("meal");}
   else if(a==="nutrecent"){var rf=find("meals",id);if(rf){nutPrefill={name:rf.name,kcal:rf.kcal,p:rf.p,c:rf.c,f:rf.f};}openSheet("meal");}
+  else if(a==="mealest"){var pic=($("meal-pic")||{}).value||"",nt=$("meal-est-note");
+    if(pic.indexOf("data:image/")!==0){toast(T("Add a photo of the meal first."));return;}
+    b.disabled=true;if(nt)nt.textContent=T("Looking at your meal...");
+    fetch(REMIND_API+"/estimate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image:pic,note:$("meal-name").value||""})})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j||{}};});})
+    .then(function(x){b.disabled=false;var e=x.j;
+      if(!x.ok||e.error){if(nt)nt.textContent=x.status===429?T("That is enough estimates for today. Try again tomorrow."):e.error==="no food"?T("I could not see food in that photo. You can still type the numbers."):T("The estimate did not work. You can still type the numbers.");return;}
+      if(!$("meal-name").value&&e.name)$("meal-name").value=e.name;
+      $("meal-kcal").value=Math.round(e.kcal);$("meal-p").value=e.protein_g;$("meal-c").value=e.carbs_g;$("meal-f").value=e.fat_g;
+      if(nt)nt.textContent=T("Estimate added. Check the numbers and adjust them if needed.")+(e.note?" "+e.note:"");})
+    .catch(function(){b.disabled=false;if(nt)nt.textContent=T("No connection. You can still type the numbers.");});}
   else if(a==="mealpicrm"){var mpi=$("meal-pic"),mim=$("meal-pic-img");if(mpi)mpi.value="";if(mim){mim.removeAttribute("src");mim.style.display="none";}}
   else if(a==="rmphoto"){setPhoto("");toast(T("Picture removed."));}
   else if(a==="backup"){

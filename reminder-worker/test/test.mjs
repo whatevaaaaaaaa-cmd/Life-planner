@@ -90,6 +90,86 @@ r = await post("/unsubscribe", { endpoint: EP });
 assert.equal(r.status, 200);
 assert.equal(kv.size, 0, "unsubscribe removes it");
 
-console.log("All reminder service tests passed.");
+// 9. With no keys configured, the service makes its own reminder keys once and keeps them
+const kv2 = new Map();
+const SUBS2 = {
+  async put(k, v) { kv2.set(k, v); },
+  async get(k) { return kv2.has(k) ? kv2.get(k) : null; },
+  async delete(k) { kv2.delete(k); },
+  async list({ prefix }) {
+    return { keys: [...kv2.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true };
+  },
+};
+const env2 = { SUBS: SUBS2, VAPID_SUBJECT: "https://whatevaaaaaaaa-cmd.github.io/Life-planner/" };
+const getKey = async () => (await (await worker.fetch(new Request("https://worker.test/vapid", { headers: { origin: ORIGIN } }), env2)).json()).publicKey;
+const k1 = await getKey();
+assert.ok(typeof k1 === "string" && k1.length > 80, "a public key is returned");
+assert.equal(await getKey(), k1, "the same key is kept");
+pushes = [];
+await worker.fetch(new Request("https://worker.test/subscribe", {
+  method: "POST", headers: { "content-type": "application/json", origin: ORIGIN },
+  body: JSON.stringify({ subscription: { endpoint: EP }, time: "07:30", offset: 120 }),
+}), env2);
+await worker.scheduled({ scheduledTime: Date.UTC(2026, 10, 22, 5, 40) }, env2);
+assert.equal(pushes.length, 1, "push sent with the service's own key");
+const auth2 = pushes[0].opts.headers.Authorization;
+assert.ok(auth2.endsWith(", k=" + k1), "push carries the service's own public key");
+const [h2, b2, s2] = auth2.slice("vapid t=".length).split(", k=")[0].split(".");
+const pub2 = await crypto.subtle.importKey("raw", b64uBytes(k1), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+assert.ok(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub2, b64uBytes(s2), enc(h2 + "." + b2)), "signature verifies");
+
+// 10. Meal estimates
+const IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
+let aiText = "", aiStatus = 200, aiCalls = [];
+globalThis.fetch = async (url, opts) => {
+  if (String(url).startsWith("https://api.anthropic.com/")) {
+    aiCalls.push({ headers: opts.headers, body: JSON.parse(opts.body) });
+    return new Response(JSON.stringify({ content: [{ type: "text", text: aiText }] }), { status: aiStatus });
+  }
+  pushes.push({ url, opts });
+  return new Response(null, { status: pushStatus });
+};
+const est = (env, body, origin, ip) => worker.fetch(new Request("https://worker.test/estimate", {
+  method: "POST",
+  headers: { "content-type": "application/json", origin: origin || ORIGIN, "cf-connecting-ip": ip || "1.2.3.4" },
+  body: JSON.stringify(body),
+}), env);
+
+r = await est(env2, { image: IMG });
+assert.equal(r.status, 503, "estimates are off until an API key is saved");
+
+const env3 = { SUBS: SUBS2, ANTHROPIC_API_KEY: "test-key", ESTIMATE_DAILY_LIMIT: "2" };
+r = await est(env3, { image: "not an image" });
+assert.equal(r.status, 400, "bad image refused");
+r = await est(env3, { image: IMG }, "https://someone-else.example");
+assert.equal(r.status, 403, "other websites refused");
+
+aiText = 'Here it is: {"name":"Chicken salad","kcal":452.44,"protein_g":35,"carbs_g":"20","fat_g":22,"confidence":"medium","note":"About one large bowl."}';
+r = await est(env3, { image: IMG, note: "lunch salad" });
+assert.equal(r.status, 200);
+let e = await r.json();
+assert.deepEqual(e, { name: "Chicken salad", kcal: 452.4, protein_g: 35, carbs_g: 20, fat_g: 22, confidence: "medium", note: "About one large bowl." });
+assert.equal(aiCalls[0].headers["x-api-key"], "test-key", "API key sent to Anthropic only in the header");
+assert.equal(aiCalls[0].body.model, "claude-haiku-5-5");
+assert.equal(aiCalls[0].body.messages[0].content[0].source.data, "/9j/4AAQSkZJRgABAQ==", "photo passed through");
+assert.ok(aiCalls[0].body.messages[0].content[1].text.includes("lunch salad"), "the meal name is passed as a hint");
+
+aiText = '{"error":"no food"}';
+r = await est(env3, { image: IMG });
+assert.deepEqual(await r.json(), { error: "no food" }, "no food is reported");
+
+r = await est(env3, { image: IMG });
+assert.equal(r.status, 429, "daily limit per device");
+
+aiStatus = 500;
+r = await est(env3, { image: IMG }, ORIGIN, "5.6.7.8");
+assert.equal(r.status, 502, "an Anthropic error is reported gently");
+
+aiStatus = 200; aiText = '{"name":"Huge","kcal":99999,"protein_g":-5,"carbs_g":"x","fat_g":12,"confidence":"sure"}';
+r = await est(env3, { image: IMG }, ORIGIN, "9.9.9.9");
+e = await r.json();
+assert.equal(e.kcal, 5000, "calories capped"); assert.equal(e.protein_g, 0); assert.equal(e.carbs_g, 0); assert.equal(e.confidence, "low");
+
+console.log("All reminder and meal estimate tests passed.");
 
 function enc(s) { return new TextEncoder().encode(s); }

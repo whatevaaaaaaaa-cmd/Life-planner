@@ -1,58 +1,64 @@
-# Life Planner reminder service
+# Life Planner service: reminders and meal estimates
 
-This small Cloudflare Worker sends the daily reminder as a push notification, so it arrives even when the
-planner is closed. It stores only each device's push address, reminder time and the day of the last reminder.
-No planner entries are stored or sent.
+A small Cloudflare Worker that does two things for the Life Planner app:
 
-Push needs an installed app on iPhone (iOS 16.4 or later, added to the Home Screen) or any Android phone or
-desktop browser. Without this service the planner still shows reminders while it is open.
+- **Daily reminders.** Each phone saves its reminder time here. At that time the service sends an empty push, and the phone shows "A few minutes for your goals, habits or journal today?". No planner entries are stored or sent.
+- **Meal estimates.** The app sends a meal photo, the service asks Claude for estimated calories, protein, carbs and fat, and sends the numbers back. Photos are passed straight through and never stored. There is a daily limit per device (40) and in total (300) to keep costs low; change them in `wrangler.toml`.
 
-## One-time setup
+The service makes its own reminder keys the first time it runs, so there are no keys to copy by hand.
 
-You need a free Cloudflare account and Node.js installed.
+## Setting it up from your phone
 
-1. Install the tools in this folder:
+You need a free Cloudflare account, and an Anthropic account with billing if you want meal estimates. Everything below works in a phone browser.
 
-       npm install
+### 1. Cloudflare
 
-2. Create the key-value store that remembers the devices:
+1. Sign up at dash.cloudflare.com.
+2. Open **Workers & Pages** once. If it asks you to choose a workers.dev subdomain, pick one (for example your name).
+3. Copy your **Account ID**. It is on the Workers & Pages overview page, on the right.
+4. Go to **Storage & Databases → KV** (also called Workers KV), choose **Create a namespace**, name it `life-planner-subs`, and copy its **ID**.
+5. Go to **My Profile → API Tokens → Create Token**, choose the **Edit Cloudflare Workers** template, keep the defaults, create it and copy the token. It is shown only once.
 
-       npx wrangler kv namespace create SUBS
+### 2. Anthropic (for meal estimates)
 
-   Copy the `id` it prints into `wrangler.toml` in place of `REPLACE_WITH_KV_NAMESPACE_ID`.
+1. Sign in at console.anthropic.com and add a little billing credit.
+2. Go to **API Keys → Create Key**, name it `life-planner`, and copy the key. It is shown only once.
 
-3. Create the push keys (run once, and keep the private key secret):
+Skip this part if you only want reminders. You can add the key later.
 
-       node scripts/make-vapid-keys.mjs
+### 3. GitHub
 
-   Put the PUBLIC KEY into `wrangler.toml` in place of `REPLACE_WITH_PUBLIC_KEY`.
-   Put a real contact address in place of `mailto:you@example.com` (push services use it to reach you).
+In the Life-planner repository, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
 
-4. Save the PRIVATE KEY as a secret. Paste the JSON line it printed when asked:
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | the Cloudflare token |
+| `CLOUDFLARE_ACCOUNT_ID` | the Account ID |
+| `KV_NAMESPACE_ID` | the KV namespace ID |
+| `ANTHROPIC_API_KEY` | the Anthropic key (optional) |
 
-       npx wrangler secret put VAPID_PRIVATE_JWK
+### 4. Deploy
 
-5. Deploy:
+Go to **Actions → Deploy reminder and meal service → Run workflow**. When it finishes with a green tick, open the run and find the address ending in `workers.dev` in the "Deploy to Cloudflare" step. Send that address to Claude, who will connect the app to it.
 
-       npx wrangler deploy
-
-   Wrangler prints the address of the service, for example `https://life-planner-reminders.<you>.workers.dev`.
-
-6. Connect the planner. In `index.html`, set:
-
-       var REMIND_API="https://life-planner-reminders.<you>.workers.dev";
-       var VAPID_PUB="<the PUBLIC KEY from step 3>";
-
-   Commit and push. The planner then subscribes each device when the reminder time is saved.
+Later changes to the service deploy by themselves whenever they reach `main`.
 
 ## Checking it works
 
-Run the local tests at any time (no Cloudflare account needed):
+Open the service address in a browser. It shows `{"ok":true,"reminders":true,"estimates":true}`. `estimates` is `false` until the Anthropic key is saved.
 
-    node test/test.mjs
+## Running the tests on a computer
 
-## Notes
+```
+node reminder-worker/test/test.mjs
+```
 
-- A reminder is sent once per local day, within the hour after the chosen time, checked every 5 minutes.
-- If a device unsubscribes or reinstalls the app, its entry is removed automatically.
-- Notification text is fixed in `sw.js` (English), because the push carries no content.
+## Deploying from a computer instead
+
+```
+cd reminder-worker
+npx wrangler login
+npx wrangler kv namespace create SUBS        # put the id in wrangler.toml
+npx wrangler deploy
+npx wrangler secret put ANTHROPIC_API_KEY    # optional, for meal estimates
+```

@@ -416,7 +416,7 @@ html[data-tab] nav button[aria-current="page"] span{background-color:color-mix(i
 @keyframes lpFly{0%{transform:translate(0,0)}25%{transform:translate(34px,-14px)}50%{transform:translate(70px,4px)}75%{transform:translate(34px,12px)}100%{transform:translate(0,0)}}
 @keyframes lpWing{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.35)}}
 @keyframes lpDrop{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(44px);opacity:0}}
-@keyframes lpGrow{0%{transform:scale(.72)}100%{transform:scale(1)}}
+@keyframes lpGrow{0%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes lpWave{0%,100%{transform:skewY(0)}50%{transform:skewY(-9deg)}}
 @keyframes lpRipple{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.7);opacity:0}}
 @keyframes lpFlow{to{stroke-dashoffset:-76}}
@@ -438,6 +438,23 @@ html[data-tab] nav button[aria-current="page"] span{background-color:color-mix(i
 .lp-flow{animation:lpFlow 6s linear infinite}.lp-flow.slow{animation-duration:9s}
 .lp-walk{offset-path:path("M40 118 C90 110 80 94 140 90 S210 72 250 62 S300 44 330 32");animation:lpWalk 12s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.tscene *,.scene *,.day.burst::before,.day.burst::after{animation:none!important}.lp-walk{offset-distance:60%}}
+
+/* polish pass */
+.empty .eart{display:block;margin:0 auto 6px;width:110px;height:76px}
+.gtree{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
+.gtree svg{flex:none}
+@keyframes lpFill{from{width:0}}
+@keyframes lpRing{from{stroke-dasharray:0 999}}
+#app.fillin .bar i{animation:lpFill .9s ease-out both}
+#app.fillin .arc{animation:lpRing 1s ease-out both}
+.pal .psprout{transform-box:fill-box;transform-origin:50% 100%;animation:psway 3.2s ease-in-out infinite}
+.pal .pbody{transform-box:fill-box;transform-origin:50% 100%;animation:pbreathe 4.5s ease-in-out infinite}
+.pal .zz{animation:cz 3s ease-in-out infinite}
+.pal .spark{transform-box:fill-box;transform-origin:center;animation:ctwinkle 2.4s ease-in-out infinite}
+.pal .z2,.pal .s2{animation-delay:-1.4s}
+@keyframes psway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes pbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.985)}}
+@media (prefers-reduced-motion:reduce){#app.fillin .bar i,#app.fillin .arc,.pal *,.empty .eart *{animation:none!important}.bar i,.arc{transition:none!important}}
 </style>
 </head>
 <body>
@@ -460,7 +477,7 @@ var KEY="life-planner";
 var REMIND_API="";
 var VAPID_PUB="";
 var TABS=[["today","Today","hill","sky"],["tasks","Tasks","check","sun"],["habits","Habits","sprout","sage"],["goals","Goals","flag","rose"],["journal","Journal","book","petal"],["money","Money","coin","mist"],["nutrition","Nutrition","leaf","rose"]];
-var MAINTABS=["today","tasks","habits","goals"],lastTick=null;
+var MAINTABS=["today","tasks","habits","goals"],lastTick=null,animIn=true,prevTab=null;
 var I={
  hill:'<circle cx="17" cy="7" r="2.5"/><path d="M2 19l6-9 4 6 3-4 7 7z"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -614,7 +631,7 @@ function tabScene(t){
   if(t==="tasks"){x='<rect width="400" height="130" fill="#fcefc7"/><circle cx="332" cy="38" r="30" fill="#ffdf85" opacity=".3"/><circle class="lp-glow" cx="332" cy="38" r="20" fill="#ffdf85"/>'+cloud(70,34)+cloud(200,24," slow")+'<path d="M0 80 Q100 64 200 78 T400 72 V130 H0Z" fill="#cfe6be"/><path d="M0 98 Q120 86 220 100 T400 94 V130 H0Z" fill="#9cc7e4"/><path class="lp-flow" d="M0 112 H400" stroke="#eaf4fb" stroke-width="3" stroke-dasharray="14 24" stroke-linecap="round" fill="none"/><path class="lp-flow slow" d="M0 123 H400" stroke="#eaf4fb" stroke-width="2" stroke-dasharray="10 28" stroke-linecap="round" fill="none"/>'+[[70,108],[140,114],[210,108],[280,114],[348,108]].map(function(p){return '<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="21" ry="7" fill="#ddd6c7"/>';}).join("")+reed(24,96,30)+reed(32,98,24," d1")+reed(380,94,28," d2")+reed(388,96,22);}
   else if(t==="habits"){var sp=function(cx,h,fl,c){return '<g class="lp-sway'+(c||"")+'"><path d="M'+cx+' 98 V'+(98-h)+'" stroke="#5e9e6e" stroke-width="3" stroke-linecap="round"/><ellipse cx="'+(cx-8)+'" cy="'+(100-h)+'" rx="9" ry="5" fill="#8cc79a"/><ellipse cx="'+(cx+8)+'" cy="'+(96-h)+'" rx="9" ry="5" fill="#8cc79a"/>'+(fl?'<circle cx="'+cx+'" cy="'+(92-h)+'" r="6" fill="#f6b8cb"/><circle cx="'+cx+'" cy="'+(92-h)+'" r="2.4" fill="#f5c842"/>':'')+'</g>';};
     x='<rect width="400" height="130" fill="#ddefd8"/><circle class="lp-glow" cx="60" cy="36" r="18" fill="#ffe4a6"/>'+cloud(170,30," slow")+'<g transform="translate(300 18)"><path d="M0 10 H30 L36 4 M30 10 V26 Q30 32 24 32 H6 Q0 32 0 26 Z" fill="#9cc7e4" stroke="#5b9bc8" stroke-width="2" stroke-linejoin="round"/><circle class="lp-drop" cx="38" cy="10" r="2.6" fill="#5b9bc8"/><circle class="lp-drop d1" cx="42" cy="12" r="2.2" fill="#5b9bc8"/><circle class="lp-drop d2" cx="35" cy="14" r="2" fill="#5b9bc8"/></g><rect y="100" width="400" height="30" fill="#b88e6a"/><rect y="96" width="400" height="8" rx="4" fill="#a97e5b"/>'+sp(60,22,0)+sp(140,30,1," d1")+sp(220,16,0," d2")+sp(338,24,1);}
-  else if(t==="goals"){x='<rect width="400" height="130" fill="#f8dde3"/>'+cloud(90,28)+'<path d="M0 130 L0 104 Q130 78 240 58 Q300 34 340 30 Q370 28 400 36 L400 130 Z" fill="#e7b9c4"/><path d="M0 130 L0 116 Q150 102 270 92 Q330 86 400 92 L400 130 Z" fill="#d9a2b0"/><path d="M40 118 C90 110 80 94 140 90 S210 72 250 62 S300 44 330 32" fill="none" stroke="#fff4e6" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 11"/><g transform="translate(330 32)"><path d="M0 0 V-24" stroke="#7a2b46" stroke-width="2.5" stroke-linecap="round"/><path class="lp-flag" d="M0 -24 H16 L12 -18 L16 -12 H0 Z" fill="#c25a72"/></g><g class="lp-grow"><path d="M190 98 V82" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="190" cy="72" r="13" fill="#8cc79a"/><circle cx="181" cy="78" r="8" fill="#6fae72"/><circle cx="199" cy="78" r="8" fill="#6fae72"/></g><circle class="lp-walk" r="5" fill="#c25a72"/>';}
+  else if(t==="goals"){x='<rect width="400" height="130" fill="#f8dde3"/>'+cloud(90,28)+'<path d="M0 130 L0 104 Q130 78 240 58 Q300 34 340 30 Q370 28 400 36 L400 130 Z" fill="#e7b9c4"/><path d="M0 130 L0 116 Q150 102 270 92 Q330 86 400 92 L400 130 Z" fill="#d9a2b0"/><path d="M40 118 C90 110 80 94 140 90 S210 72 250 62 S300 44 330 32" fill="none" stroke="#fff4e6" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 11"/><g transform="translate(330 32)"><path d="M0 0 V-24" stroke="#7a2b46" stroke-width="2.5" stroke-linecap="round"/><path class="lp-flag" d="M0 -24 H16 L12 -18 L16 -12 H0 Z" fill="#c25a72"/></g><g transform="translate(190 98) scale('+(0.45+0.55*(S.goals.length?S.goals.reduce(function(a,gg){return a+goalFrac(gg);},0)/S.goals.length:0)).toFixed(2)+') translate(-190 -98)"><g class="lp-grow"><path d="M190 98 V82" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="190" cy="72" r="13" fill="#8cc79a"/><circle cx="181" cy="78" r="8" fill="#6fae72"/><circle cx="199" cy="78" r="8" fill="#6fae72"/></g></g><circle class="lp-walk" r="5" fill="#c25a72"/>';}
   else if(t==="journal"){x='<rect width="400" height="130" fill="#d8d1f6"/><circle cx="322" cy="34" r="16" fill="#fff7e8"/><circle cx="315" cy="30" r="14" fill="#d8d1f6"/>'+[[60,22],[120,40],[180,18],[250,34],[372,58]].map(function(p,i){return '<circle class="lp-twinkle" style="animation-delay:-'+(i*0.6)+'s" cx="'+p[0]+'" cy="'+p[1]+'" r="1.7" fill="#fff7e8"/>';}).join("")+'<path d="M0 84 Q120 70 230 82 T400 78 V130 H0Z" fill="#bcd7cb"/><ellipse cx="200" cy="108" rx="140" ry="17" fill="#a9b5ea"/><ellipse cx="300" cy="106" rx="9" ry="3" fill="#fff7e8" opacity=".7"/><ellipse class="lp-ripple" cx="160" cy="108" rx="18" ry="4" fill="none" stroke="#eeebfc" stroke-width="2"/><ellipse class="lp-ripple d1" cx="235" cy="110" rx="16" ry="3.5" fill="none" stroke="#eeebfc" stroke-width="2"/>'+reed(50,104,30)+reed(58,106,22," d1")+reed(346,104,28," d2")+reed(354,106,20);}
   else if(t==="money"){x='<rect width="400" height="130" fill="#ddf3ea"/><circle class="lp-glow" cx="70" cy="34" r="16" fill="#ffe4a6"/>'+cloud(250,28," slow")+'<path d="M0 72 Q100 52 200 66 T400 58 V130 H0Z" fill="#bfe3cf"/><rect x="298" y="60" width="4" height="12" fill="#8a5a3c"/><circle cx="300" cy="54" r="12" fill="#8cc79a"/><rect x="328" y="57" width="4" height="10" fill="#8a5a3c"/><circle cx="330" cy="51" r="9" fill="#6fae72"/><path d="M-10 130 C70 96 150 120 220 98 S340 86 410 94 V130 Z" fill="#9cd3e4"/><path class="lp-flow" d="M0 122 C80 104 150 118 220 104 S330 94 400 100" stroke="#eaf7fb" stroke-width="3" fill="none" stroke-dasharray="12 24" stroke-linecap="round"/><g class="lp-drift"><ellipse cx="170" cy="114" rx="7" ry="3.5" fill="#f5c842" transform="rotate(-20 170 114)"/></g>';}
   else if(t==="nutrition"){var tr=function(cx,c){return '<g class="lp-swaysm'+(c||"")+'"><rect x="'+(cx-3)+'" y="74" width="6" height="24" rx="2" fill="#8a5a3c"/><circle cx="'+cx+'" cy="62" r="20" fill="#8cc79a"/><circle cx="'+(cx-8)+'" cy="58" r="3.5" fill="#f28c5b"/><circle cx="'+(cx+7)+'" cy="66" r="3.5" fill="#f28c5b"/><circle cx="'+(cx+2)+'" cy="50" r="3.5" fill="#f5c842"/></g>';};
@@ -673,7 +690,7 @@ function balance(){
 
 function ring(p){
   p=Math.max(0,Math.min(100,Math.round(p)));var c=2*Math.PI*21;
-  return '<svg width="52" height="52" viewBox="0 0 52 52" role="img" aria-label="'+T("{n} percent",{n:p})+'" style="flex:none"><circle cx="26" cy="26" r="21" fill="none" stroke="var(--k)" stroke-opacity="0.200" stroke-width="5"/><circle cx="26" cy="26" r="21" fill="none" stroke="var(--k)" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(c*p/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 26 26)"/><text x="26" y="30.500" text-anchor="middle" class="ringt">'+p+'%</text></svg>';
+  return '<svg width="52" height="52" viewBox="0 0 52 52" role="img" aria-label="'+T("{n} percent",{n:p})+'" style="flex:none"><circle cx="26" cy="26" r="21" fill="none" stroke="var(--k)" stroke-opacity="0.200" stroke-width="5"/><circle class="arc" cx="26" cy="26" r="21" fill="none" stroke="var(--k)" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(c*p/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 26 26)"/><text x="26" y="30.500" text-anchor="middle" class="ringt">'+p+'%</text></svg>';
 }
 function kard(k,icon,title,sub,right,attrs){return '<button type="button" class="kard k-'+k+'" '+attrs+'><span class="orb">'+ic(icon,32)+'</span><span class="grow"><b>'+title+'</b><small>'+sub+'</small></span>'+right+'</button>';}
 function banner(){
@@ -710,7 +727,17 @@ function readPhoto(file){
 function taskRow(t){
   return '<div class="row'+(t.done?" done":"")+'"><button type="button" class="check" aria-pressed="'+!!t.done+'" aria-label="'+(t.done?T("Mark as not done: "):T("Mark as done: "))+esc(t.title)+'" data-act="task" data-id="'+t.id+'">'+ic("check",16)+'</button><button type="button" class="grow tapname" style="min-width:0;flex:1" data-act="open" data-kind="task" data-id="'+t.id+'"><span class="t" style="display:block">'+esc(t.title)+'</span>'+dueTag(t)+'</button><button type="button" class="del" aria-label="'+T("Remove task: ")+esc(t.title)+'" data-act="rm" data-kind="tasks" data-id="'+t.id+'">'+ic("x",18)+'</button></div>';
 }
-function empty(a,b){return '<div class="card empty"><em>'+a+'</em>'+b+'</div>';}
+function emptyArt(t){
+  var g='<ellipse cx="55" cy="66" rx="46" ry="8" style="fill:var(--tab-pop,#9fd49a)" opacity=".35"/>',x;
+  if(t==="tasks")x='<ellipse cx="34" cy="62" rx="14" ry="5" fill="#ddd6c7"/><ellipse cx="62" cy="58" rx="13" ry="5" fill="#ddd6c7"/><ellipse cx="86" cy="62" rx="12" ry="4.5" fill="#ddd6c7"/><path class="lp-sway" d="M20 64 Q18 50 23 38" stroke="#6fae72" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  else if(t==="journal")x='<circle cx="78" cy="22" r="11" fill="#fff3cf"/><circle cx="73" cy="19" r="10" style="fill:var(--tab-bg,#f3f1fd)"/><circle class="lp-twinkle" cx="30" cy="16" r="1.8" fill="#c9bff7"/><circle class="lp-twinkle" style="animation-delay:-1s" cx="46" cy="30" r="1.5" fill="#c9bff7"/><rect x="34" y="38" width="38" height="26" rx="4" fill="#ffffff" stroke="#a99cf5" stroke-width="2"/><path d="M40 47 H66 M40 54 H58" stroke="#a99cf5" stroke-width="2" stroke-linecap="round"/>';
+  else if(t==="goals")x='<path d="M14 66 Q50 40 92 30" stroke="#e7b9c4" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="1 9"/><path d="M92 30 V10" stroke="#7a2b46" stroke-width="2.5" stroke-linecap="round"/><path class="lp-flag" d="M92 10 H106 L102 15 L106 20 H92 Z" fill="#c25a72"/>';
+  else if(t==="money")x='<ellipse class="lp-ripple" cx="55" cy="56" rx="22" ry="5" fill="none" stroke="#2bb594" stroke-width="2"/><ellipse cx="55" cy="56" rx="9" ry="4.5" fill="#f5c842" transform="rotate(-20 55 56)"/>';
+  else if(t==="nutrition")x='<circle cx="55" cy="46" r="17" fill="#f28c5b"/><circle cx="48" cy="40" r="5" fill="#ffffff" opacity=".45"/><path d="M55 30 Q55 22 60 18" stroke="#8a5a3c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse class="lp-sway" cx="64" cy="22" rx="7" ry="3.5" fill="#8cc79a"/>';
+  else x='<path d="M55 66 V40" stroke="#5e9e6e" stroke-width="3" stroke-linecap="round"/><g class="lp-sway"><ellipse cx="46" cy="40" rx="10" ry="5.5" fill="#8cc79a"/><ellipse cx="64" cy="36" rx="10" ry="5.5" fill="#8cc79a"/></g>';
+  return '<svg class="eart" viewBox="0 0 110 76" aria-hidden="true">'+g+x+'</svg>';
+}
+function empty(a,b){return '<div class="card empty">'+emptyArt(tab)+'<em>'+a+'</em>'+b+'</div>';}
 
 function vToday(){
   var td=shift(0),hr=new Date().getHours(),g=T(hr<5?"Rest well":hr<12?"Good morning":hr<17?"Good afternoon":"Good evening");
@@ -783,12 +810,13 @@ function vNutrition(){
   var back='<span style="display:inline-block;transform:rotate(180deg);line-height:0">'+ic("right",20)+'</span>';
   h+='<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px"><button type="button" class="iconbtn" aria-label="'+esc(T("Previous day"))+'" data-act="nutday" data-id="-1">'+back+'</button><div style="text-align:center"><b>'+esc(isToday?T("Today"):nice(td))+'</b>'+(isToday?'':'<div><button type="button" class="link" data-act="nutday" data-id="0">'+T("Back to today")+'</button></div>')+'</div><button type="button" class="iconbtn" aria-label="'+esc(T("Next day"))+'" data-act="nutday" data-id="1"'+(isToday?' disabled style="opacity:.4"':'')+'>'+ic("right",20)+'</button></div>';
   var R=52,C=2*Math.PI*R,frac=Math.min(1,t.k/Math.max(1,g.kcal));
-  h+='<section class="card" style="display:flex;gap:16px;align-items:center;margin-top:12px"><div style="position:relative;width:132px;height:132px;flex:0 0 132px"><svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="66" cy="66" r="'+R+'" fill="none" style="stroke:var(--line)" stroke-width="12"/><circle cx="66" cy="66" r="'+R+'" fill="none" style="stroke:'+(over?'var(--petal-pop)':'var(--accent)')+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*frac).toFixed(1)+' '+C.toFixed(1)+'"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div class="big num">'+Math.round(Math.abs(left))+'</div><div class="small muted">'+esc(over?T("kcal over"):T("kcal left"))+'</div></div></div></div>';
+  h+='<section class="card" style="display:flex;gap:16px;align-items:center;margin-top:12px"><div style="position:relative;width:132px;height:132px;flex:0 0 132px"><svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="66" cy="66" r="'+R+'" fill="none" style="stroke:var(--line)" stroke-width="12"/><circle cx="66" cy="66" r="'+R+'" fill="none" style="stroke:'+(over?'var(--petal-pop)':'var(--accent)')+'" stroke-width="12" stroke-linecap="round" class="arc" stroke-dasharray="'+(C*frac).toFixed(1)+' '+C.toFixed(1)+'"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div class="big num">'+Math.round(Math.abs(left))+'</div><div class="small muted">'+esc(over?T("kcal over"):T("kcal left"))+'</div></div></div></div>';
   h+='<div style="flex:1;min-width:0"><div class="small muted">'+T("Eaten")+'</div><div class="num" style="font-weight:700;font-size:18px;margin-bottom:8px">'+Math.round(t.k)+' / '+g.kcal+' kcal</div>';
-  h+=[["p","Protein"],["c","Carbs"],["f","Fat"]].map(function(x){return '<div class="cat" style="grid-template-columns:70px 1fr auto"><span>'+esc(T(x[1]))+'</span><div class="bar"><i style="width:'+nutPct(t[x[0]],g[x[0]])+'%"></i></div><span class="num small">'+Math.round(t[x[0]])+'/'+g[x[0]]+' g</span></div>';}).join("");
+  h+=[["p","Protein","var(--petal-pop)"],["c","Carbs","var(--sun-pop)"],["f","Fat","var(--sky-pop)"]].map(function(x){return '<div class="cat" style="grid-template-columns:70px 1fr auto"><span>'+esc(T(x[1]))+'</span><div class="bar"><i style="width:'+nutPct(t[x[0]],g[x[0]])+'%;background:'+x[2]+';opacity:1"></i></div><span class="num small">'+Math.round(t[x[0]])+'/'+g[x[0]]+' g</span></div>';}).join("");
   h+='</div></section>';
   h+='<div class="acts" style="margin-top:10px"><button type="button" class="btn soft sm" data-act="open" data-kind="nutgoal">'+T("Set my goals")+'</button></div>';
   var todays=S.meals.filter(function(m){return m.date===td;});
+  if(!todays.length)h+='<div style="margin-top:12px">'+empty(T("Nothing logged yet"),T(isToday?"Add what you ate today, even a small snack.":"Nothing was logged on this day."))+'</div>';
   MEALS.forEach(function(mt){var rows=todays.filter(function(m){return m.meal===mt[0];}),mk=rows.reduce(function(a,m){return a+nutNum(m.kcal);},0);
     h+='<section class="sec" data-puff="meals"><div class="card" style="padding:12px 14px"><div class="row" style="padding:0;border:0"><div class="grow" style="flex:1"><div class="t">'+T(mt[1])+'</div><span class="tag">'+Math.round(mk)+' kcal</span></div><button type="button" class="btn sm" data-act="nutadd" data-id="'+mt[0]+'">'+ic("plus",16)+' '+T("Add food")+'</button></div>'+rows.map(nutRow).join("")+'</div></section>';});
   var seen={},recent=[];
@@ -805,7 +833,7 @@ function vMoney(){
   h+='<div class="card sum"><div><span class="small muted">'+T("Balance")+'</span><div class="big num">'+money(all.i-all.o)+'</div></div><div class="io"><div class="f-sage"><span class="small">'+T("In this month")+'</span><b class="num">'+money(mt.i)+'</b></div><div class="f-petal"><span class="small">'+T("Out this month")+'</span><b class="num">'+money(mt.o)+'</b></div></div>';
   var by={},max=0;month.forEach(function(m){if(m.type==="out"){by[m.cat]=(by[m.cat]||0)+ +m.amount;}});
   var cats=Object.keys(by).sort(function(a,b){return by[b]-by[a];});cats.forEach(function(c){if(by[c]>max)max=by[c];});
-  if(cats.length)h+='<div class="sec">'+cats.map(function(c){return '<div class="cat"><span>'+esc(T(c))+'</span><div class="bar"><i style="width:'+(by[c]/max*100)+'%"></i></div><span class="num">'+money(by[c])+'</span></div>';}).join("")+'</div>';
+  if(cats.length)h+='<div class="sec">'+cats.map(function(c,ci){return '<div class="cat"><span>'+esc(T(c))+'</span><div class="bar"><i style="width:'+(by[c]/max*100)+'%;background:'+["var(--sage-pop)","var(--sky-pop)","var(--sun-pop)","var(--petal-pop)","var(--mist-pop)","var(--rose-pop)"][ci%6]+';opacity:1"></i></div><span class="num">'+money(by[c])+'</span></div>';}).join("")+'</div>';
   h+='</div>';
   h+=moneyExtras(month,mt,by);
   var list=S.money.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
@@ -893,6 +921,15 @@ function msHtml(g){
   h+='<form class="stepform" data-form="milestone" data-goal="'+g.id+'"><div class="addstep"><input type="text" name="title" required maxlength="120" placeholder="'+esc(T("Add a milestone"))+'" aria-label="'+esc(T("Add a milestone"))+'" autocomplete="off"><input type="date" name="due" aria-label="'+esc(T("Milestone date (optional)"))+'"><button class="btn sm" type="submit">'+T("Add")+'</button></div></form>';
   return h+'</div>';
 }
+function goalFrac(g){var ms=g.milestones||[],tot=g.steps.length+ms.length;if(!tot)return 0;return (g.steps.filter(isDone).length+ms.filter(function(m){return m.done;}).length)/tot;}
+function goalTree(f){
+  var n=Math.round(f*100),x;
+  if(f<=0)x='<ellipse cx="32" cy="54" rx="14" ry="5" fill="#b88e6a"/><ellipse cx="32" cy="50" rx="4" ry="3" fill="#8a5a3c"/>';
+  else if(f<0.25)x='<ellipse cx="32" cy="56" rx="16" ry="4" fill="#b88e6a"/><g class="lp-sway"><path d="M32 55 V42" stroke="#5e9e6e" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="42" rx="7" ry="4" fill="#8cc79a"/><ellipse cx="38" cy="39" rx="7" ry="4" fill="#8cc79a"/></g>';
+  else if(f<0.6)x='<ellipse cx="32" cy="57" rx="18" ry="4" fill="#b88e6a"/><path d="M32 56 V38" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><g class="lp-swaysm"><circle cx="32" cy="30" r="12" fill="#8cc79a"/><circle cx="24" cy="35" r="7" fill="#6fae72"/><circle cx="40" cy="35" r="7" fill="#6fae72"/></g>';
+  else x='<ellipse cx="32" cy="58" rx="20" ry="4" fill="#b88e6a"/><path d="M32 57 V36" stroke="#8a5a3c" stroke-width="5" stroke-linecap="round"/><g class="lp-swaysm"><circle cx="32" cy="24" r="17" fill="#8cc79a"/><circle cx="20" cy="32" r="10" fill="#6fae72"/><circle cx="44" cy="32" r="10" fill="#6fae72"/>'+(f>=1?'<circle cx="26" cy="20" r="3.2" fill="#f6b8cb"/><circle cx="38" cy="16" r="3.2" fill="#f6b8cb"/><circle cx="42" cy="28" r="3.2" fill="#f6b8cb"/><circle cx="22" cy="30" r="3.2" fill="#f6b8cb"/>':'')+'</g>';
+  return '<div class="gtree"><svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="'+esc(T("Your goal tree is {n}% grown",{n:n}))+'">'+x+'</svg><span class="tag">'+esc(f>=1?T("Your goal tree is in full bloom."):f<=0?T("A seed is planted. Tick a step to help it grow."):T("Your goal tree is {n}% grown",{n:n}))+'</span></div>';
+}
 function vGoals(){
   var h='<div class="hello" data-puff="goalshead"><h1>'+T("Goals")+'</h1><p class="muted">'+T("Dream it, then take it one small step at a time.")+'</p></div>';
   h+='<details class="card advice"><summary>'+T("How to break a goal down")+'</summary><ul><li>'+T("This year: two to four milestones that together reach your goal.")+'</li><li>'+T("This month: one step for each milestone, so every month moves you forward.")+'</li><li>'+T("This week: two or three actions that make the month\'s step possible.")+'</li><li>'+T("Today: one small action, ten to twenty minutes. Small steps add up.")+'</li><li>'+T("Weekly and daily steps start fresh each week and day, so you can always begin again.")+'</li></ul></details>';
@@ -902,6 +939,7 @@ function vGoals(){
     var dn=g.steps.filter(isDone).length,tot=g.steps.length,log=g.log||[];
     var wk=log.filter(function(d){return days.indexOf(d)>-1;}).length,mo=log.filter(function(d){return d.slice(0,7)===mk;}).length;
     h+='<section class="card goal" data-puff="goal"><div class="gh"><span class="badge f-rose">'+ic("flag")+'</span><button type="button" class="grow tapname" style="min-width:0;flex:1" data-act="open" data-kind="goal" data-id="'+g.id+'"><span class="t" style="display:block">'+esc(g.title)+'</span>'+(g.why?'<span class="tag" style="display:block">'+esc(g.why)+'</span>':'')+'</button><button type="button" class="del" aria-label="'+T("Remove goal: ")+esc(g.title)+'" data-act="rm" data-kind="goals" data-id="'+g.id+'">'+ic("x",18)+'</button></div>';
+    h+=goalTree(goalFrac(g));
     if(g.target)h+='<span class="tag pill">'+esc(T("By {y}",{y:g.target}))+'</span>';
     if(tot)h+='<div class="bar" aria-hidden="true"><i style="width:'+(dn/tot*100)+'%"></i></div><span class="tag">'+esc(T("{a} of {b} steps done",{a:dn,b:tot}))+'</span>'+(dn===tot?'<span class="donetag">'+T("Complete for this period")+'</span>':'');
     h+='<div class="hist" role="img" aria-label="'+esc(T("Steps ticked over the last seven days"))+'">'+days.map(function(d){return '<i class="'+(log.indexOf(d)>-1?"on":"")+'" title="'+esc(nice(d))+'"></i>';}).join("")+'</div><span class="tag">'+esc(T("{n} steps ticked in the last 7 days",{n:wk}))+' · '+esc(T("{n} this month",{n:mo}))+'</span>';
@@ -981,7 +1019,14 @@ function navTip(text,el){var x=$("navtip");if(!x||!el)return;x.textContent=text;
 function navTipHide(){clearTimeout(tipTimer);tipTimer=setTimeout(function(){var x=$("navtip");if(x)x.hidden=true;},1800);}
 var FAB={nutrition:["meal","Add meal"],tasks:["task","Add task"],habits:["habit","Add habit"],journal:["journal","Write"],money:["money","Add amount"],goals:["goal","Plant a goal"]};
 function render(){if(!Array.isArray(S.meals))S.meals=[];if(!S.nutGoal)S.nutGoal={kcal:2000,p:120,c:250,f:70};if(!Array.isArray(S.goals))S.goals=[];if(!Array.isArray(S.checkins))S.checkins=[];if(!S.water)S.water={};if(!S.budgets)S.budgets={};
-  $("app").innerHTML=VIEWS[tab]();
+  var app=$("app"),same=prevTab===tab,pw=null,pa=null;
+  if(same){pw=[].map.call(app.querySelectorAll(".bar i"),function(e){return e.style.width;});pa=[].map.call(app.querySelectorAll(".arc"),function(e){return e.getAttribute("stroke-dasharray");});}
+  app.innerHTML=VIEWS[tab]();
+  app.classList.toggle("fillin",!!animIn&&!same);animIn=false;prevTab=tab;
+  var calm=false;try{calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+  if(same&&!calm){var nb=app.querySelectorAll(".bar i"),na=app.querySelectorAll(".arc");
+    if(pw&&nb.length===pw.length)[].forEach.call(nb,function(e,i){var to=e.style.width;if(pw[i]&&pw[i]!==to){e.style.transition="none";e.style.width=pw[i];void e.offsetWidth;e.style.transition="";e.style.width=to;}});
+    if(pa&&na.length===pa.length)[].forEach.call(na,function(e,i){var to=e.getAttribute("stroke-dasharray");if(pa[i]&&pa[i]!==to){e.style.transition="none";e.style.strokeDasharray=pa[i];void e.getBoundingClientRect();e.style.transition="stroke-dasharray .6s ease";e.style.strokeDasharray=to;}});}
   try{document.documentElement.setAttribute("data-tab",tab);}catch(e){}
   if(tab!=="today"){var hl=$("app").querySelector(".hello");if(hl)hl.insertAdjacentHTML("afterend",tabScene(tab));}
   var inMore=MAINTABS.indexOf(tab)<0,mt=inMore?TABS.filter(function(t){return t[0]===tab;})[0]:null;
@@ -991,14 +1036,14 @@ function render(){if(!Array.isArray(S.meals))S.meals=[];if(!S.nutGoal)S.nutGoal=
   hideSay();queuePuff();
   var f=FAB[tab],b=$("fab");b.hidden=!f;if(f){b.innerHTML=ic("plus")+T(f[1]);b.dataset.act="open";b.dataset.kind=f[0];}
 }
-function go(t){if(!VIEWS[t])t="today";tab=t;render();window.scrollTo(0,0);try{if(location.hash.slice(1)!==t)location.hash=t;}catch(e){}}
+function go(t){if(!VIEWS[t])t="today";if(t!==tab)animIn=true;tab=t;render();window.scrollTo(0,0);try{if(location.hash.slice(1)!==t)location.hash=t;}catch(e){}}
 
 function catPick(t){return CATS[t].map(function(c,i){return '<label data-tip="'+esc(T(CTIP[c]||c))+'"><input type="radio" name="cat" id="money-cat-'+t+'-'+i+'" value="'+c+'"'+(i?"":" checked")+'><span>'+esc(T(c))+'</span></label>';}).join("");}
 function pal(m){
   var ink='stroke="var(--ink)" stroke-width="2.500" stroke-linecap="round" fill="none"';
   var eyes=m==="joy"?'<path d="M45 64q5-7 10 0M65 64q5-7 10 0" '+ink+'/>':m==="sleep"?'<path d="M45 62q5 5 10 0M65 62q5 5 10 0" '+ink+'/>':'<g class="eyes"><circle cx="50" cy="62" r="3.500" fill="var(--ink)"/><circle cx="70" cy="62" r="3.500" fill="var(--ink)"/></g>';
   var mouth=m==="joy"?'<path d="M54 71q6 8 12 0z" fill="var(--petal-ink)"/>':'<path d="M55 71q5 4 10 0" '+ink+'/>';
-  return '<svg viewBox="0 0 120 112" aria-hidden="true"><path d="M60 30V16" stroke="var(--sage-ink)" stroke-width="2.500" stroke-linecap="round" fill="none"/><ellipse cx="52" cy="14" rx="9" ry="5" transform="rotate(-25 52 14)" fill="var(--sage)" stroke="var(--sage-ink)" stroke-width="1.500"/><ellipse cx="68" cy="12" rx="9" ry="5" transform="rotate(25 68 12)" fill="var(--sage)" stroke="var(--sage-ink)" stroke-width="1.500"/><defs><radialGradient id="palshade" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f3f2fd"/><stop offset="1" stop-color="#d9d6f3"/></radialGradient></defs><g fill="url(#palshade)"><circle cx="36" cy="66" r="22"/><circle cx="60" cy="54" r="28"/><circle cx="84" cy="66" r="22"/><ellipse cx="60" cy="76" rx="44" ry="20"/></g><circle cx="42" cy="72" r="5" fill="var(--petal)"/><circle cx="78" cy="72" r="5" fill="var(--petal)"/>'+eyes+mouth+(m==="sleep"?'<text x="94" y="36" class="zz">z</text>':'')+'</svg>';
+  return '<svg viewBox="0 0 120 112" aria-hidden="true">'+(m==="sleep"?'<text class="zz" x="94" y="30" font-size="15" font-weight="700" fill="#4e7a5a">z</text><text class="zz z2" x="104" y="18" font-size="11" font-weight="700" fill="#4e7a5a">z</text>':'')+(m==="joy"?'<path class="spark" d="M100 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f5c842"/><path class="spark s2" d="M18 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#f887a8"/>':'')+'<g class="psprout"><path d="M60 30V16" stroke="var(--sage-ink)" stroke-width="2.500" stroke-linecap="round" fill="none"/><ellipse cx="52" cy="14" rx="9" ry="5" transform="rotate(-25 52 14)" fill="var(--sage)" stroke="var(--sage-ink)" stroke-width="1.500"/><ellipse cx="68" cy="12" rx="9" ry="5" transform="rotate(25 68 12)" fill="var(--sage)" stroke="var(--sage-ink)" stroke-width="1.500"/></g><defs><radialGradient id="palshade" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f3f2fd"/><stop offset="1" stop-color="#d9d6f3"/></radialGradient></defs><g class="pbody" fill="url(#palshade)"><circle cx="36" cy="66" r="22"/><circle cx="60" cy="54" r="28"/><circle cx="84" cy="66" r="22"/><ellipse cx="60" cy="76" rx="44" ry="20"/></g><circle cx="42" cy="72" r="5" fill="var(--petal)"/><circle cx="78" cy="72" r="5" fill="var(--petal)"/>'+eyes+mouth+(m==="sleep"?'<text x="94" y="36" class="zz">z</text>':'')+'</svg>';
 }
 /* Sunny, a cactus friend, in the same soft style as Puff. Moods: calm (sun hat and sunglasses), joy (party hat),
    sleep (nightcap), comfort (scarf and beanie on a low-mood day). */

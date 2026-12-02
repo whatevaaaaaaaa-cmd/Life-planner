@@ -477,7 +477,11 @@ nav button span.nb{width:36px;height:36px}
 .wpetal .ghost{transition:opacity .2s}
 .wpetal:hover .ghost,.wpetal:focus-visible .ghost{opacity:.36}
 .wpetal:focus-visible .ghost{stroke:var(--ink);stroke-width:2}
-html[data-tab=today] #puff{display:none}
+html[data-tab=today] #puff,html[data-tab=today] #puffsay{display:none!important}
+.bighead{margin:4px 0 6px;text-transform:uppercase;color:var(--tab-ink,var(--ink));line-height:.95}
+.bighead .bw{display:block;font-size:clamp(54px,17vw,72px);font-weight:900;letter-spacing:-.02em}
+.bighead .sw{display:block;font-size:clamp(18px,5.67vw,24px);font-weight:800;letter-spacing:.03em;margin-top:6px}
+.home .bighead{text-align:center;margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -769,7 +773,7 @@ function empty(a,b){return '<div class="card empty">'+emptyArt(tab)+'<em>'+a+'</
 function vToday(){
   var w=S.wheel&&S.wheel.scores&&S.wheel.scores[AREAS[0][0]]?S.wheel:null;
   var h='<div class="top"><div class="brand"><span class="k-sage"><span class="orb mini">'+ic("sprout",18)+'</span></span>Find Balance</div><div class="topr"><button type="button" class="langbtn" data-act="open" data-kind="lang" aria-label="Language, Taal, Ulimi">'+ic("globe",20)+'<b>'+LANG.toUpperCase()+'</b></button><button type="button" class="iconbtn" aria-label="'+T("Settings")+'" data-act="open" data-kind="settings">'+ic("gear")+'</button></div></div>';
-  h+='<section class="home" data-puff="balance"><h1 class="vh">'+T("Life balance")+'</h1>'+wheel(w&&w.scores,true)+'<p class="muted small">'+T("Tap a petal to open that part of your life.")+'</p>'+(w?'<button type="button" class="link" data-act="open" data-kind="balance">'+T("Check in again")+'</button>':'<button type="button" class="btn" data-act="open" data-kind="balance">'+T("Start my balance wheel")+'</button>')+'</section>';
+  h+='<section class="home" data-puff="balance"><h1 class="bighead"><span class="bw">'+T("Find")+'</span> <span class="sw">'+T("balance")+'</span></h1>'+wheel(w&&w.scores,true)+'<p class="muted small">'+T("Tap a petal to open that part of your life.")+'</p>'+(w?'<button type="button" class="link" data-act="open" data-kind="balance">'+T("Check in again")+'</button>':'<button type="button" class="btn" data-act="open" data-kind="balance">'+T("Start my balance wheel")+'</button>')+'</section>';
   return h;
 }
 function vTasks(){
@@ -1042,6 +1046,8 @@ function render(){if(!Array.isArray(S.meals))S.meals=[];if(!S.nutGoal)S.nutGoal=
     if(pa&&na.length===pa.length)[].forEach.call(na,function(e,i){var to=e.getAttribute("stroke-dasharray");if(pa[i]&&pa[i]!==to){e.style.transition="none";e.style.strokeDasharray=pa[i];void e.getBoundingClientRect();e.style.transition="stroke-dasharray .6s ease";e.style.strokeDasharray=to;}});}
   try{document.documentElement.setAttribute("data-tab",tab);}catch(e){}
   if(tab!=="today"){var hl=$("app").querySelector(".hello");if(hl)hl.insertAdjacentHTML("afterend",tabScene(tab));}
+  var HEADS={tasks:["Focus","your tasks"],habits:["Grow","daily habits"],goals:["Reach","your goals"],journal:["Write","your thoughts"],money:["Plan","your money"],nutrition:["Track","your meals"]};
+  var hh=HEADS[tab]&&$("app").querySelector(".hello h1");if(hh){hh.className="bighead";hh.innerHTML='<span class="bw">'+esc(T(HEADS[tab][0]))+'</span> <span class="sw">'+esc(T(HEADS[tab][1]))+'</span>';}
   var inMore=MAINTABS.indexOf(tab)<0,mt=inMore?TABS.filter(function(t){return t[0]===tab;})[0]:null;
   $("tabs").innerHTML=TABS.map(function(t){return '<button type="button" data-act="tab" data-id="'+t[0]+'"'+(t[0]===tab?' aria-current="page"':'')+'><span class="nb k-'+t[3]+'">'+ic(t[2],20)+'</span>'+T(t[1])+'</button>';}).join("");
   var pf=$("puff");if(pf){pf.innerHTML=companion(puffMood());pf.setAttribute("aria-label",sunnyOn()?T("Sunny, your cactus friend. Tap to say hello"):T("Puff, your little cloud friend. Tap to say hello"));}

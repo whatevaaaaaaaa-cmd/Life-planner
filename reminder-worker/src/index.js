@@ -1,4 +1,4 @@
-// Life Planner service.
+// Find Balance service.
 // 1. Reminders: stores each device's push subscription with its chosen reminder time, then sends an
 //    empty "reminder" push at that time. No planner entries are stored or sent here.
 // 2. Meal estimates: sends a meal photo to Claude and returns estimated calories and macros.

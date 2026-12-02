@@ -1,6 +1,6 @@
 {
- "name": "Life Planner",
- "short_name": "Life Planner",
+ "name": "Find Balance",
+ "short_name": "Find Balance",
  "description": "A calm daily planner for balance, habits, tasks, journal and money.",
  "start_url": "./",
  "scope": "./",

@@ -1,6 +1,6 @@
-# Life Planner service: reminders and meal estimates
+# Find Balance service: reminders and meal estimates
 
-A small Cloudflare Worker that does two things for the Life Planner app:
+A small Cloudflare Worker that does two things for the Find Balance app:
 
 - **Daily reminders.** Each phone saves its reminder time here. At that time the service sends an empty push, and the phone shows "A few minutes for your goals, habits or journal today?". No planner entries are stored or sent.
 - **Meal estimates.** The app sends a meal photo, the service asks Claude for estimated calories, protein, carbs and fat, and sends the numbers back. Photos are passed straight through and never stored. There is a daily limit per device (40) and in total (300) to keep costs low; change them in `wrangler.toml`.

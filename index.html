@@ -470,6 +470,14 @@ nav button span.nb{width:36px;height:36px}
 .portion{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:2px 0 12px}
 .portion b{min-width:28px;text-align:center;font-size:17px}
 .portion .tag{flex-basis:100%}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.home{min-height:calc(100dvh - 210px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:8px 0 24px}
+.home .wheel{max-width:460px}
+.wpetal,.wlab{cursor:pointer;outline:none}
+.wpetal .ghost{transition:opacity .2s}
+.wpetal:hover .ghost,.wpetal:focus-visible .ghost{opacity:.36}
+.wpetal:focus-visible .ghost{stroke:var(--ink);stroke-width:2}
+html[data-tab=today] #puff{display:none}
 </style>
 </head>
 <body>
@@ -673,7 +681,7 @@ function scene(){
   cloud(58,44,1)+cloud(246,62,0.800)+'<ellipse cx="90" cy="152" rx="170" ry="58" fill="'+c[2]+'"/><ellipse cx="330" cy="158" rx="160" ry="66" fill="'+c[2]+'"/><ellipse cx="210" cy="164" rx="190" ry="50" fill="'+c[3]+'"/><ellipse cx="40" cy="172" rx="150" ry="44" fill="'+c[4]+'"/><ellipse cx="350" cy="174" rx="140" ry="40" fill="'+c[4]+'"/>'+[[24,150,22,""],[32,150,16," d1"],[366,150,20," d2"],[374,150,14,""]].map(function(b){return '<path class="lp-sway'+b[3]+'" d="M'+b[0]+' '+b[1]+' Q'+(b[0]-2)+' '+(b[1]-b[2]/2)+' '+(b[0]+3)+' '+(b[1]-b[2])+'" stroke="rgba(60,110,70,.55)" stroke-width="3" fill="none" stroke-linecap="round"/>';}).join("")+(day?'<g class="lp-fly"><g transform="translate(150 96)"><ellipse class="lp-wing" cx="-5" cy="0" rx="6" ry="8" fill="#f6b8cb"/><ellipse class="lp-wing" cx="5" cy="0" rx="6" ry="8" fill="#f6b8cb"/><rect x="-1" y="-6" width="2" height="12" rx="1" fill="#6b4b5a"/></g></g>':'')+'</svg>';
 }
 
-function wheel(sc){
+function wheel(sc,tap){
   var cx=160,cy=150,R=100,said=AREAS.map(function(a){return T(a[1])+" "+(sc&&sc[a[0]]||T("not rated"));}).join(", ");
   var h='<svg class="wheel" viewBox="-30 0 380 300" role="img" aria-label="'+T("Life balance wheel.")+' '+said+'"><defs>'+
    '<filter id="wsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3.500" flood-color="#2e2670" flood-opacity="0.300"/></filter>'+
@@ -687,9 +695,13 @@ function wheel(sc){
     var v=sc?Math.max(0,Math.min(10,+sc[a[0]]||0)):0,r=R*v/10,st=360/AREAS.length,am=(-90+st/2+i*st)*Math.PI/180;
     var px=(cx+Math.cos(am)*r/2).toFixed(1),py=(cy+Math.sin(am)*r/2).toFixed(1);
     var g='cx="'+px+'" cy="'+py+'" rx="'+(r/2).toFixed(1)+'" ry="'+(r*Math.tan(Math.PI/AREAS.length)*0.600).toFixed(1)+'" transform="rotate('+(-90+st/2+i*st)+' '+px+' '+py+')"';
+    var fr=R,fx=(cx+Math.cos(am)*fr/2).toFixed(1),fy=(cy+Math.sin(am)*fr/2).toFixed(1);
+    var gf='cx="'+fx+'" cy="'+fy+'" rx="'+(fr/2).toFixed(1)+'" ry="'+(fr*Math.tan(Math.PI/AREAS.length)*0.600).toFixed(1)+'" transform="rotate('+(-90+st/2+i*st)+' '+fx+' '+fy+')"';
+    if(tap)h+='<g class="wpetal" role="button" tabindex="0" data-act="petal" data-id="'+i+'" aria-label="'+esc(T("Open {a}",{a:T(a[3])}))+'"><ellipse class="ghost" '+gf+' style="fill:var(--'+a[2]+'-pop)" opacity="0.160"/>';
     if(v)h+='<g filter="url(#wsh)"><ellipse '+g+' style="fill:var(--'+a[2]+'-pop)"/><ellipse '+g+' fill="url(#wsd)"/><ellipse '+g+' fill="url(#whl)"/></g>';
+    if(tap)h+='</g>';
     var lx=(cx+Math.cos(am)*(R+24)).toFixed(1),ly=(cy+Math.sin(am)*(R+24)).toFixed(1);
-    lab+='<text x="'+lx+'" y="'+ly+'" text-anchor="middle" class="wl">'+T(a[3])+'<tspan x="'+lx+'" dy="14" class="wn">'+(v||"")+'</tspan></text>';
+    lab+=(tap?'<g class="wlab" data-act="petal" data-id="'+i+'" aria-hidden="true">':'')+'<text x="'+lx+'" y="'+ly+'" text-anchor="middle" class="wl">'+T(a[3])+'<tspan x="'+lx+'" dy="14" class="wn">'+(v||"")+'</tspan></text>'+(tap?'</g>':'');
   });
   return h+'<circle cx="160" cy="150" r="10" fill="url(#wbead)" filter="url(#wsh)"/>'+lab+'</svg>';
 }
@@ -755,31 +767,9 @@ function emptyArt(t){
 function empty(a,b){return '<div class="card empty">'+emptyArt(tab)+'<em>'+a+'</em>'+b+'</div>';}
 
 function vToday(){
-  var td=shift(0),hr=new Date().getHours(),g=T(hr<5?"Rest well":hr<12?"Good morning":hr<17?"Good afternoon":"Good evening");
-  var doy=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5);
-  var hd=S.habits.filter(function(h){return h.log[td];}).length,ht=S.habits.length;
-  var open=S.tasks.filter(function(t){return !t.done;});
-  var focus=open.filter(function(t){return !t.due||t.due<=td;}).slice(0,5);
-  var mk=td.slice(0,7),mt=totals(S.money.filter(function(m){return m.date.slice(0,7)===mk;})),all=totals(S.money);
-  var wrote=S.journal.some(function(j){return j.date===td;});
-  var h='<div class="top"><div class="brand"><span class="k-sage"><span class="orb mini">'+ic("sprout",18)+'</span></span>Life Planner</div><div class="topr"><button type="button" class="langbtn" data-act="open" data-kind="lang" aria-label="Language, Taal, Ulimi">'+ic("globe",20)+'<b>'+LANG.toUpperCase()+'</b></button><button type="button" class="iconbtn" aria-label="'+T("Settings")+'" data-act="open" data-kind="settings">'+ic("gear")+'</button></div></div>'+banner()+
-  '<div class="hi" data-puff="hello"><div class="hello"><p class="muted small">'+esc(new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"}))+'</p><h1>'+g+(S.name?", "+esc(S.name):"")+'</h1><p class="line">'+T(LINES[doy%LINES.length])+'</p></div></div>';
-  h+=nextStone();
-  if(S.examples)h+='<div class="note"><span>'+T("These are example entries, so you can see how a day looks.")+'</span><div><button type="button" class="btn sm" data-act="fresh">'+T("Start fresh")+'</button><button type="button" class="btn sm soft" data-act="keep">'+T("Keep them")+'</button></div></div>';
-  if(new Date().getDay()===0)h+=reflectCard();
-  h+=balance();
-  var sc=S.wheel&&S.wheel.scores||{},dn=S.tasks.length-open.length,go='<span class="go">'+ic("right")+'</span>';
-  h+='<section class="sec" data-puff="areas"><h2>'+T("Your areas")+'</h2><div class="kards">'+AREAS.map(function(a,i){var n=S.habits.filter(function(x){return String(x.area)===String(i);}).length,v=+sc[a[0]]||0;return kard(a[2],a[4],esc(T(a[1])),T(n===1?"{n} habit":"{n} habits",{n:n})+(v?" · "+T("{x} of 10",{x:v}):""),ring(v*10),'data-act="open" data-kind="habit" data-id="'+i+'"');}).join("")+'</div></section>';
-  h+='<section class="sec" data-puff="day"><h2>'+T("Your day")+'</h2><div class="kards">'+kard("sky","check",T("Tasks"),T("{n} open",{n:open.length}),ring(S.tasks.length?dn/S.tasks.length*100:0),'data-act="tab" data-id="tasks"')+kard("sage","sprout",T("Habits"),T("{a} of {b} today",{a:hd,b:ht}),ring(ht?hd/ht*100:0),'data-act="tab" data-id="habits"')+kard("petal","book",T("Journal"),T(wrote?"Written today":"Not yet today"),go,'data-act="tab" data-id="journal"')+kard("mist","coin",T("Money"),T(S.money.length===1?"{n} entry":"{n} entries",{n:S.money.length}),go,'data-act="tab" data-id="money"')+'</div></section>';
-  h+='<div class="quick"><button type="button" class="k-sky" data-tip="Add a task you would like to finish." data-act="open" data-kind="task"><span class="orb">'+ic("check",30)+'</span>'+T("Task")+'</button><button type="button" class="k-sage" data-tip="Add a small habit to return to most days." data-act="open" data-kind="habit"><span class="orb">'+ic("sprout",30)+'</span>'+T("Habit")+'</button><button type="button" class="k-petal" data-tip="Write a few honest lines about today." data-act="open" data-kind="journal"><span class="orb">'+ic("book",30)+'</span>'+T("Entry")+'</button><button type="button" class="k-mist" data-tip="Note an amount that came in or went out." data-act="open" data-kind="money"><span class="orb">'+ic("coin",30)+'</span>'+T("Amount")+'</button></div>';
-  h+=wellRow();
-  h+='<section class="sec" data-puff="tend"><div class="sechead"><h2>'+T("Habits to tend")+'</h2><button type="button" class="link" data-act="tab" data-id="habits">'+T("See the week")+'</button></div>';
-  if(ht){h+='<div class="bar" aria-hidden="true"><i style="width:'+(hd/ht*100)+'%"></i></div><div class="chips">'+S.habits.map(function(x){var on=!!x.log[td];return '<button type="button" class="chip" aria-pressed="'+on+'" data-act="habit" data-id="'+x.id+'" data-day="'+td+'"><span class="dot f-'+HCOL[x.icon]+'">'+ic(on?"check":x.icon,16)+'</span>'+esc(x.name)+'</button>';}).join("")+'</div>';}
-  else h+=empty(T("No habits planted yet"),T("Start with one small thing you can do most days."));
-  h+='</section><section class="sec" data-puff="fortoday"><div class="sechead"><h2>'+T("For today")+'</h2><button type="button" class="link" data-act="tab" data-id="tasks">'+T("All tasks")+'</button></div>';
-  h+=focus.length?'<div class="card rows">'+focus.map(taskRow).join("")+'</div>':empty(T("Nothing waiting"),T("Enjoy the open space, or add something gentle."));
-  h+='</section>';
-  h+=goalsToday();
+  var w=S.wheel&&S.wheel.scores&&S.wheel.scores[AREAS[0][0]]?S.wheel:null;
+  var h='<div class="top"><div class="brand"><span class="k-sage"><span class="orb mini">'+ic("sprout",18)+'</span></span>Life Planner</div><div class="topr"><button type="button" class="langbtn" data-act="open" data-kind="lang" aria-label="Language, Taal, Ulimi">'+ic("globe",20)+'<b>'+LANG.toUpperCase()+'</b></button><button type="button" class="iconbtn" aria-label="'+T("Settings")+'" data-act="open" data-kind="settings">'+ic("gear")+'</button></div></div>';
+  h+='<section class="home" data-puff="balance"><h1 class="vh">'+T("Life balance")+'</h1>'+wheel(w&&w.scores,true)+'<p class="muted small">'+T("Tap a petal to open that part of your life.")+'</p>'+(w?'<button type="button" class="link" data-act="open" data-kind="balance">'+T("Check in again")+'</button>':'<button type="button" class="btn" data-act="open" data-kind="balance">'+T("Start my balance wheel")+'</button>')+'</section>';
   return h;
 }
 function vTasks(){
@@ -1277,6 +1267,7 @@ document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act]");if(!b)return;
   var a=b.dataset.act,id=b.dataset.id;
   if(a==="tab")go(id);
+  else if(a==="petal"){var pg2=["calm","habits","tasks","journal","nutrition","money"][+id];if(pg2==="calm")openSheet("calm");else if(pg2)go(pg2);}
   else if(a==="tabmore"){closeSheet();go(id);}
   else if(a==="open")openSheet(b.dataset.kind,id);
   else if(a==="close")closeSheet();
@@ -1394,7 +1385,7 @@ document.addEventListener("submit",function(e){
   else if("Notification" in window&&Notification.permission==="granted")pushSubscribe(S.remind);var nl=v("lang");if(nl&&nl!==LANG)setLang(nl);toast(T("Saved."));}
   save();closeSheet();render();
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("veil").hidden)closeSheet();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("veil").hidden)closeSheet();var t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("role")==="button"&&t.getAttribute("data-act")){e.preventDefault();t.dispatchEvent(new MouseEvent("click",{bubbles:true}));}});
 window.addEventListener("hashchange",function(){var t=location.hash.slice(1);if(VIEWS[t]&&t!==tab){tab=t;render();}});
 
 var h0=location.hash.slice(1);if(VIEWS[h0])tab=h0;
